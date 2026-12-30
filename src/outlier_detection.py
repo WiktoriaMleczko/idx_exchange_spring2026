@@ -66,4 +66,52 @@ median_compare_sold = pd.DataFrame({
     "after_filtering": sold_filtered[key_cols].median(),
 })
 median_compare_listings = pd.DataFrame({
-    "before_filtering": listings_clean[listing_key_col
+    "before_filtering": listings_clean[listing_key_cols].median(),
+    "after_filtering": listings_filtered[listing_key_cols].median(),
+})
+
+
+
+print("Sold Median")
+print(median_compare_sold)
+print("\nListings Median")
+print(median_compare_listings)
+
+# Making histograms for price before and after filtering
+PLOT_DIR = Path("outputs/plots")
+PLOT_DIR.mkdir(parents=True, exist_ok=True)
+
+plot_sets = {
+    "sold": (sold_features, sold_filtered, "ClosePrice"),
+    "listings": (listings_clean, listings_filtered, "ListPrice"),
+}
+
+for name, (before, after, price_col) in plot_sets.items():
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.5))
+
+    before[price_col].hist(bins=50, ax=axes[0])
+    axes[0].set_title(f"{name.title()} Original {price_col} Distribution")
+    axes[0].set_xlabel(price_col)
+
+    after[price_col].hist(bins=50, ax=axes[1])
+    axes[1].set_title(f"{name.title()} Filtered {price_col} Distribution")
+    axes[1].set_xlabel(price_col)
+
+    fig.tight_layout()
+    fig.savefig(PLOT_DIR / f"{name}_{price_col}_before_after.png", dpi=150)
+    plt.show()
+    plt.close(fig)
+    print(f"Saved {PLOT_DIR / f'{name}_{price_col}_before_after.png'}")
+
+# Comparing the spread difference
+print("\nSold spread comparison")
+print(pd.DataFrame({
+    "mean_before": sold_features[key_cols].mean(),
+    "mean_after": sold_filtered[key_cols].mean(),
+    "std_before": sold_features[key_cols].std(),
+    "std_after": sold_filtered[key_cols].std(),
+}))
+
+# Save outlier-filtered datasets
+sold_filtered.to_csv("data/sold_filtered.csv", index=False)
+listings_filtered.to_csv("data/listings_filtered.csv", index=False)
