@@ -188,5 +188,5 @@ print("Final sold rows:", len(sold_clean))
 print("Final listed rows:", len(listed_clean))
 
 # Save cleaned datasets
-sold_clean.to_csv("sold_clean_week4_5.csv", index=False)
-listed_clean.to_csv("listed_clean_week4_5.csv", index=False)
+sold_clean.to_csv("sold_clean.csv", index=False)
+listed_clean.to_csv("listed_clean.csv", index=False)
