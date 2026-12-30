@@ -1,10 +1,11 @@
-import numpy as np
 import pandas as pd
+from pathlib import Path
+from config import MIN_SALES_PER_COUNTY
 
 ## Week 5 & 6: Feature Engineering & Market Metrics
 
-listed_clean = pd.read_csv("listed_clean.csv").copy()
-sold_clean = pd.read_csv("sold_clean.csv").copy()
+# Load the cleaned sold dataset saved in Week 4
+sold_clean = pd.read_csv("data/sold_clean.csv", low_memory=False)
 
 # Feature Engineering for Sold Dataset
 
@@ -14,7 +15,7 @@ sold_clean["PricePerSqFt"] = sold_clean["ClosePrice"] / sold_clean["LivingArea"]
 # Price Close to Price Ratio
 sold_clean["PriceRatio"] = sold_clean["ClosePrice"] / sold_clean["ListPrice"]
 
-sold_clean[['PricePerSqFt', 'PriceRatio']].describe()
+print(sold_clean[["PricePerSqFt", "PriceRatio"]].describe())
 
 # Convert date columns to datetime and check their dtypes for confirmation
 for col in ["CloseDate", "ListingContractDate", "PurchaseContractDate"]:
@@ -26,9 +27,9 @@ for col in ["CloseDate", "ListingContractDate", "PurchaseContractDate"]:
 # Time fields: year, month, and a year-month key from CloseDate
 sold_clean["close_year"] = sold_clean["CloseDate"].dt.year
 sold_clean["close_month"] = sold_clean["CloseDate"].dt.month
-sold_clean["YearMonth"] = sold_clean["CloseDate"].dt.to_period("M").astype(str)
+sold_clean["YearMonth"] = sold_clean["CloseDate"].dt.to_period("M")
 
-# Days on Market
+# Days from listing to close
 sold_clean["days_to_close"] = (
     sold_clean["CloseDate"] - sold_clean["ListingContractDate"]
 ).dt.days
@@ -38,39 +39,35 @@ sold_clean["contract_length_days"] = (
     sold_clean["PurchaseContractDate"] - sold_clean["ListingContractDate"]
 ).dt.days
 
-# Invalid timeline check 
-for df in [sold_clean]:
-    df["invalid_listing_to_contract_flag"] = df["contract_length_days"] < 0
-    df["invalid_contract_to_close_flag"] = df["days_to_close"] < 0
-    print(df[["invalid_listing_to_contract_flag", "invalid_contract_to_close_flag"]].sum())
+# Days from purchase contract to close (negative means closed before the contract)
+sold_clean["contract_to_close_days"] = (
+    sold_clean["CloseDate"] - sold_clean["PurchaseContractDate"]
+).dt.days
 
-# These indicate purchase contract date occurred before the listing date or that a close date occurred before the purchase contract date, which is also invalid, which is not logically viable, therefore these values will be dropped.
+# Invalid timeline check
+sold_clean["invalid_listing_to_contract_flag"] = sold_clean["contract_length_days"] < 0
+sold_clean["invalid_contract_to_close_flag"] = sold_clean["contract_to_close_days"] < 0
+print(sold_clean[["invalid_listing_to_contract_flag",
+                  "invalid_contract_to_close_flag"]].sum())
 
-# Drop invalid values 
+# These indicate the purchase contract happened before the listing, or the close happened before the purchase contract, which is not logically viable, so these rows are dropped.
+
 before = len(sold_clean)
 sold_clean = sold_clean[
-    ~(sold_clean["invalid_listing_to_contract_flag"] | sold_clean["invalid_contract_to_close_flag"])
+    ~(sold_clean["invalid_listing_to_contract_flag"] |
+      sold_clean["invalid_contract_to_close_flag"])
 ].copy()
 print("Sold rows removed (invalid timeline):", before - len(sold_clean))
 print("Sold rows remaining:", len(sold_clean))
-#invalid_listing_to_contract_flag: 208
-#invalid_contract_to_close_flag       44
-#Sold rows removed (invalid timeline): 209
-#Sold rows remaining: 348770
 
-# Overall Median Price in California 
+# Overall Median Price in California
 overall_median_price = sold_clean["ClosePrice"].median()
-print(overall_median_price)
-# 785000.0
+print("Overall median close price:", overall_median_price)
 
-# Do most homes in California sell above or below the overall median price?
-sold_clean["PriceRatio"].mean()
-# Since the mean is over 1, we can infer that most homes sell close to their listing price, but some properties sell above list price, indicating that there is a competitive market and demand.
-
-
-# Fastest selling Areas 
-sold_clean.groupby("CountyOrParish")["DaysOnMarket"].median().sort_values()
-# Fastest selling counties are Sierra, Clark, and Colusa.
+# Do most homes in California sell above or below list price?
+# The median is used because a few extreme sales can pull the mean above 1.
+print("Median sale-to-list ratio:", sold_clean["PriceRatio"].median())
+print("Share sold above list price:", (sold_clean["PriceRatio"] > 1).mean())
 
 # County Level Comparison
 county_summary = (
@@ -83,49 +80,28 @@ county_summary = (
         median_close_price=("ClosePrice", "median"),
         # Average Home Price
         avg_close_price=("ClosePrice", "mean"),
-        # Average Price Ratio
-        avg_price_ratio=("PriceRatio", "mean"),
-        # Average Price Per Square Foot
+        # Median Price Ratio
+        median_price_ratio=("PriceRatio", "median"),
+        # Median Price Per Square Foot
         median_price_per_sqft=("PricePerSqFt", "median"),
         # Average Days on Market
         avg_days_on_market=("DaysOnMarket", "mean"),
         # Median Days on Market
         median_days_on_market=("DaysOnMarket", "median")
     )
-    # Sort by most expensive counties
-    .sort_values("median_close_price", ascending=False)
 )
 
+# Keep only counties with enough sales to be reliable
+county_summary = county_summary[county_summary["total_sales"] >= MIN_SALES_PER_COUNTY]
 
+# Sort by most expensive counties
+county_summary = county_summary.sort_values("median_close_price", ascending=False)
 print(county_summary)
-# Note. The most expensive county is San Mateo  with an average close price of  $1,378,000.
 
-# Comparison by Property Type Level  (Only Residential)
-property_type_summary = (sold_clean
-    .groupby("PropertyType")
-    .agg(
-        # Total Amount of Sales
-        total_sales=("ClosePrice", "count"),
-        # Median Home Price
-        median_close_price=("ClosePrice", "median"),
-        # Average Home Price
-        avg_close_price=("ClosePrice", "mean"),
-        # Average Price Ratio
-        avg_price_ratio=("PriceRatio", "mean"),
-        # Average Price Per Square Foot
-        median_price_per_sqft=("PricePerSqFt", "median"),
-        # Average Days on Market
-        avg_days_on_market=("DaysOnMarket", "mean"),
-        # Median Days on Market
-        median_days_on_market=("DaysOnMarket", "median")
-    )
-    # Sort by most expensive property types
-    .sort_values("median_close_price", ascending=False)
-)
+# Fastest selling counties (lowest median days on market)
+print(county_summary.sort_values("median_days_on_market").head(5))
 
-print(property_type_summary)
-
-# Top Listing Offices 
+# Top Listing Offices
 listing_offices = (
     sold_clean
     .groupby("ListOfficeName")
@@ -136,9 +112,10 @@ listing_offices = (
         avg_days_on_market=("DaysOnMarket", "mean")
     )
     .sort_values("total_sales_volume", ascending=False)
+    .head(20)
 )
 
-# Top Agents 
+# Top Agents
 agents = (
     sold_clean
     .groupby("ListAgentFullName")
@@ -148,20 +125,20 @@ agents = (
         median_close_price=("ClosePrice", "median")
     )
     .sort_values("total_sales_volume", ascending=False)
+    .head(20)
 )
 
-print("\nTopListing offices:", listing_offices.head())
-print("\nTop Agents:", agents.head())
+print("\nTop listing offices:")
+print(listing_offices.head())
+print("\nTop agents:")
+print(agents.head())
 
-# Save CSV Files
-sold_clean.to_csv("sold_feature_engineered.csv", index=False)
-listed_clean.to_csv("listed_feature_engineered.csv", index=False)
+# Save the feature-engineered sold dataset
+Path("data").mkdir(exist_ok=True)
+sold_clean.to_csv("data/sold_features.csv", index=False)
 
 # Save tables to outputs folder
-import os
-os.makedirs("outputs", exist_ok=True)
-
+Path("outputs").mkdir(exist_ok=True)
 county_summary.to_csv("outputs/county_summary.csv")
-property_type_summary.to_csv("outputs/property_type_summary.csv")
 listing_offices.to_csv("outputs/listing_office_summary.csv")
 agents.to_csv("outputs/agents.csv")
