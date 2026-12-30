@@ -1,16 +1,19 @@
 import pandas as pd
-import numpy as np
 
 ### Week 4: Data Cleaning
 
-# Load datasets and create local copies 
+# Load the rate-joined datasets saved by the mortgage join step
+sold_with_rates = pd.read_csv("data/sold_with_rates.csv", low_memory=False)
+listings_with_rates = pd.read_csv("data/listings_with_rates.csv", low_memory=False)
+
+# Create local copies for cleaning
 sold_clean = sold_with_rates.copy()
-listed_clean = listed_with_rates.copy()
+listings_clean = listings_with_rates.copy()
 
 print("Sold rows before cleaning:", len(sold_clean))
-print("Listed rows before cleaning:", len(listed_clean))
+print("Listings rows before cleaning:", len(listings_clean))
 # Sold rows before cleaning: 381849
-# Listed rows before cleaning: 514651
+# Listings rows before cleaning: 514651
 
 # Convert date columns to datetime and summarize missing values
 date_cols = [
@@ -20,7 +23,7 @@ date_cols = [
     "ContractStatusChangeDate"
 ]
 
-for name, df in [("sold", sold_clean), ("listed", listed_clean)]:
+for name, df in [("sold", sold_clean), ("listings", listings_clean)]:
     cols = [c for c in date_cols if c in df.columns]
     df[cols] = df[cols].apply(pd.to_datetime, errors="coerce")
 
@@ -35,7 +38,7 @@ for name, df in [("sold", sold_clean), ("listed", listed_clean)]:
 # Listing Dataset: A significant portion of CloseDate (68.4%) and PurchaseContractDate (49.88%) are missing.
 # However, these are listed propeties, and are not expected to have closed, essentially these columns are not necessary for listed property analysis.
 
-# Convert all numeric columns to appropriate date types
+# Convert all numeric columns to numeric types
 numeric_cols = [
     'ClosePrice', 'ListPrice', 'OriginalListPrice',
     'LivingArea', 'LotSizeAcres',
@@ -43,7 +46,7 @@ numeric_cols = [
     'DaysOnMarket', 'Latitude', 'Longitude'
 ]
 
-for df in (sold_clean, listed_clean):
+for df in (sold_clean, listings_clean):
     for col in numeric_cols:
         if col in df.columns:
             df[col] = pd.to_numeric(df[col], errors='coerce')
@@ -52,8 +55,8 @@ for df in (sold_clean, listed_clean):
 dup_cols_sold = [col for col in sold_clean.columns if col.endswith(".1")]
 sold_clean = sold_clean.drop(columns=dup_cols_sold)
 
-dup_cols_listed = [col for col in listed_clean.columns if col.endswith(".1")]
-listed_clean = listed_clean.drop(columns=dup_cols_listed)
+dup_cols_listings = [col for col in listings_clean.columns if col.endswith(".1")]
+listings_clean = listings_clean.drop(columns=dup_cols_listings)
 
 # Drop sold rows missing the key dates
 sold_clean = sold_clean[
@@ -61,7 +64,7 @@ sold_clean = sold_clean[
     sold_clean["ListingContractDate"].notna()
 ].copy()
 
-# Remove invalid or duplicate data
+# Remove invalid data
 # Sold Dataset Cleaning
 sold_before_rows = len(sold_clean)
 
@@ -79,24 +82,24 @@ print("Rows before:", sold_before_rows)
 print("Rows after:", sold_after_rows)
 print("Rows removed:", sold_before_rows - sold_after_rows)
 
-# Listed Dataset Cleaning
-listed_before_rows = len(listed_clean)
+# Listings Dataset Cleaning
+listings_before_rows = len(listings_clean)
 
-listed_clean = listed_clean[
-    (listed_clean['ListPrice'] > 0) &
-    (listed_clean['LivingArea'] > 0) &
-    (listed_clean['DaysOnMarket'] >= 0) &
-    (listed_clean['BedroomsTotal'] >= 0) &
-    (listed_clean['BathroomsTotalInteger'] >= 0)
+listings_clean = listings_clean[
+    (listings_clean['ListPrice'] > 0) &
+    (listings_clean['LivingArea'] > 0) &
+    (listings_clean['DaysOnMarket'] >= 0) &
+    (listings_clean['BedroomsTotal'] >= 0) &
+    (listings_clean['BathroomsTotalInteger'] >= 0)
 ].copy()
-listed_after_rows = len(listed_clean)
+listings_after_rows = len(listings_clean)
 
-print("Rows before:", listed_before_rows)
-print("Rows after:", listed_after_rows)
-print("Rows removed:", listed_before_rows - listed_after_rows)
+print("Rows before:", listings_before_rows)
+print("Rows after:", listings_after_rows)
+print("Rows removed:", listings_before_rows - listings_after_rows)
 
 
-# Flag invalid date consitencies (in CloseDate and ListingContractDate)
+# Flag invalid date consistencies (in CloseDate and ListingContractDate)
 # ListingContractDate <= PurchaseContractDate <= CloseDate
 
 sold_clean["listing_after_close_flag"] = (
@@ -130,35 +133,35 @@ sold_clean = sold_clean[
       sold_clean["negative_timeline_flag"])
 ].copy()
 
-# Since a listed property may not have CloseDate yet, just flag inconsistencies
-listed_clean["listing_after_close_flag"] = (
-    listed_clean["ListingContractDate"].notna() &
-    listed_clean["CloseDate"].notna() &
-    (listed_clean["ListingContractDate"] > listed_clean["CloseDate"])
+# Since a listing may not have a CloseDate yet, just flag inconsistencies
+listings_clean["listing_after_close_flag"] = (
+    listings_clean["ListingContractDate"].notna() &
+    listings_clean["CloseDate"].notna() &
+    (listings_clean["ListingContractDate"] > listings_clean["CloseDate"])
 )
 
-listed_clean["purchase_after_close_flag"] = (
-    listed_clean["PurchaseContractDate"].notna() &
-    listed_clean["CloseDate"].notna() &
-    (listed_clean["PurchaseContractDate"] > listed_clean["CloseDate"])
+listings_clean["purchase_after_close_flag"] = (
+    listings_clean["PurchaseContractDate"].notna() &
+    listings_clean["CloseDate"].notna() &
+    (listings_clean["PurchaseContractDate"] > listings_clean["CloseDate"])
 )
 
-listed_clean["negative_timeline_flag"] = (
-    listed_clean["ListingContractDate"].notna() &
-    listed_clean["PurchaseContractDate"].notna() &
-    (listed_clean["ListingContractDate"] > listed_clean["PurchaseContractDate"])
+listings_clean["negative_timeline_flag"] = (
+    listings_clean["ListingContractDate"].notna() &
+    listings_clean["PurchaseContractDate"].notna() &
+    (listings_clean["ListingContractDate"] > listings_clean["PurchaseContractDate"])
 )
 
-print(listed_clean[['listing_after_close_flag',
-                    'purchase_after_close_flag',
-                    'negative_timeline_flag']].sum())
+print(listings_clean[['listing_after_close_flag',
+                      'purchase_after_close_flag',
+                      'negative_timeline_flag']].sum())
 # listing_after_close_flag: 69
 # purchase_after_close_flag: 264
 # negative_timeline_flag: 258
 
 
-# Do a coordinate check, drop bad sold rows, flag listed rows with issues
-for df in (sold_clean, listed_clean):
+# Do a coordinate check, drop bad sold rows, flag listing rows with issues
+for df in (sold_clean, listings_clean):
     df['missing_coord_flag'] = df['Latitude'].isna() | df['Longitude'].isna()
     df['zero_coord_flag'] = (df['Latitude'] == 0) | (df['Longitude'] == 0)
     df['invalid_longitude_flag'] = df['Longitude'] > 0
@@ -185,8 +188,8 @@ sold_clean = sold_clean[
 ].copy()
 
 print("Final sold rows:", len(sold_clean))
-print("Final listed rows:", len(listed_clean))
+print("Final listings rows:", len(listings_clean))
 
 # Save cleaned datasets
-sold_clean.to_csv("sold_clean.csv", index=False)
-listed_clean.to_csv("listed_clean.csv", index=False)
+sold_clean.to_csv("data/sold_clean.csv", index=False)
+listings_clean.to_csv("data/listings_clean.csv", index=False)
