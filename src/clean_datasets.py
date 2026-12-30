@@ -3,7 +3,7 @@ import numpy as np
 
 ### Week 4: Data Cleaning
 
-# Load datasets and create local copies
+# Load datasets and create local copies 
 sold_clean = sold_with_rates.copy()
 listed_clean = listed_with_rates.copy()
 
