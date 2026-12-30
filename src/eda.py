@@ -5,26 +5,22 @@ import matplotlib.pyplot as plt
 ## Week 2 & 3: EDA Analysis 
 
 # Load the Residential datasets saved in Week 1
-sold_res = pd.read_csv("sold_residential.csv", low_memory=False)
-listed_res = pd.read_csv("listed_residential.csv", low_memory=False)
-
-# Load datasets
-sold = sold_res
-listings = listed_res
+sold_raw = pd.read_csv("data/sold_raw.csv", low_memory=False)
+listings_raw = pd.read_csv("data/listings_raw.csv", low_memory=False)
 
 # CSV Inspection
-print("Sold shape:", sold.shape)
-print("Listings shape:", listings.shape)
+print("Sold shape:", sold_raw.shape)
+print("Listings shape:", listings_raw.shape)
 
-print("Sold columns:", sold.columns)
-print("Listing columns:", listings.columns)
+print("Sold columns:", sold_raw.columns)
+print("Listing columns:", listings_raw.columns)
 
-print("Sold datatypes:", sold.dtypes)
-print("Listing datatypes:", listings.dtypes)
+print("Sold datatypes:", sold_raw.dtypes)
+print("Listing datatypes:", listings_raw.dtypes)
 
 # Missing Values Summary for Sold
-missing_sold = sold.isnull().sum()
-missing_sold_percent = (missing_sold / len(sold)) * 100
+missing_sold = sold_raw.isnull().sum()
+missing_sold_percent = (missing_sold / len(sold_raw)) * 100
 
 missing_sold_df = pd.DataFrame({
     "missing_count": missing_sold,
@@ -34,8 +30,8 @@ missing_sold_df = pd.DataFrame({
 print(missing_sold_df.sort_values(by="missing_percent", ascending=False).head(20))
 
 # Missing Values Summary for Listing
-missing_listings = listings.isnull().sum()
-missing_listings_percent = (missing_listings / len(listings)) * 100
+missing_listings = listings_raw.isnull().sum()
+missing_listings_percent = (missing_listings / len(listings_raw)) * 100
 
 missing_listings_df = pd.DataFrame({
     "missing_count": missing_listings,
@@ -48,7 +44,7 @@ print(missing_listings_df.sort_values(by="missing_percent", ascending=False).hea
 print("Sold columns > 90% missing:")
 print(missing_sold_df[missing_sold_df["missing_percent"] > 90])
 
-print("Listed columns > 90% missing:")
+print("Listings columns > 90% missing:")
 print(missing_listings_df[missing_listings_df["missing_percent"] > 90])
 
 
@@ -63,7 +59,7 @@ numeric_cols = [
 for col in numeric_cols:
     print(f"\n===== {col} =====")
     # Drop null values
-    data = sold_res[col].dropna()
+    data = sold_raw[col].dropna()
 
     # Summary stats 
     print(data.describe())
@@ -91,18 +87,4 @@ for col in numeric_cols:
 # Since the shapes share very similar patterns across all three variables, we can determine that most homes are in a typical range and a small number of luxury properties is what is pulling the data upwards and acting as outliers.
 # More specifcially:
 ## LivingArea column right-skewed, homes fall between 1000 to 2500 sqft, with a decline as properties are larger.
-## LotSizeAcres is skewed toward 0 so majority of values are very small with some extreme outliers up to 10+ acres of land, which are likely rural or luxury properties.
-## BedroomsTotal is normal where most propeties have 2–4 bedrooms. 
-## DaysOnMarket is right-skewed, with most properties selling within a relatively short time frame. However, there are negative values which indicates data quality issues, likely due to inconsistencies in date calculations or entry errors.
-
-# Count negative DaysOnMarket values
-print("Negative DaysOnMarket:", (sold["DaysOnMarket"] < 0).sum())
-
-# Log-scale ClosePrice histogram so can see datsets better
-sold["ClosePrice_log"] = np.log1p(sold["ClosePrice"])
-
-plt.figure()
-sold["ClosePrice_log"].hist(bins=50)
-plt.title("Log Histogram of ClosePrice")
-plt.xlabel("Log ClosePrice")
-plt.show()
+## LotSizeAcres is skewed toward 0
