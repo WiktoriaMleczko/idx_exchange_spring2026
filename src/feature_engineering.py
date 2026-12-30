@@ -53,6 +53,10 @@ sold_clean = sold_clean[
 ].copy()
 print("Sold rows removed (invalid timeline):", before - len(sold_clean))
 print("Sold rows remaining:", len(sold_clean))
+#invalid_listing_to_contract_flag: 208
+#invalid_contract_to_close_flag       44
+#Sold rows removed (invalid timeline): 209
+#Sold rows remaining: 348770
 
 # Overall Median Price in California 
 overall_median_price = sold_clean["ClosePrice"].median()
