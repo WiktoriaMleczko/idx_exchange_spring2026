@@ -1,23 +1,26 @@
-
-import os
 import pandas as pd
 import matplotlib.pyplot as plt
+from pathlib import Path
 
 ## Week 7: Outlier Detection and Data Quality
 
-sold = sold_feature_engineered.copy()
-listed = listed_feature_engineered.copy()
+# Load the feature-engineered sold data and the cleaned listings
+sold_features = pd.read_csv("data/sold_features.csv", low_memory=False)
+listings_clean = pd.read_csv("data/listings_clean.csv", low_memory=False)
 
-# Dataset Shape before outlier removal
-print("Sold dataset shape before outlier removal:", sold.shape)
-print("Listed dataset shape before outlier removal:", listed.shape
+# Dataset shape before outlier removal
+print("Sold dataset shape before outlier removal:", sold_features.shape)
+print("Listings dataset shape before outlier removal:", listings_clean.shape)
 
 # Focus on key numerical columns: Price, Size, and Market Speed
 key_cols = ['ClosePrice', 'LivingArea', 'DaysOnMarket']
-sold[key_cols].describe()
+# Listings have no close price yet, so they use ListPrice instead
+listing_key_cols = ['ListPrice', 'LivingArea', 'DaysOnMarket']
 
-# Function to identify outliers using the IQR method feach any column
-def iqr(df, col):
+print(sold_features[key_cols].describe())
+
+# Function to identify outliers using the IQR method for any column
+def iqr_outlier_flag(df, col):
     Q1 = df[col].quantile(0.25)
     Q3 = df[col].quantile(0.75)
     IQR = Q3 - Q1
@@ -29,91 +32,38 @@ def iqr(df, col):
     flag = (df[col] < lower_bound) | (df[col] > upper_bound)
     return flag, lower_bound, upper_bound
 
-# Apply IQR function to key columns
+# Apply IQR function to sold key columns and build a combined flag
+sold_features["any_iqr_outlier_flag"] = False
 for col in key_cols:
-    flag, lower, upper = iqr(sold, col)
+    flag, lower, upper = iqr_outlier_flag(sold_features, col)
     print(f"Outliers detected in column '{col}': {flag.sum():,}")
     print(f"Lower bound: {lower}, Upper bound: {upper}\n")
+    sold_features["any_iqr_outlier_flag"] |= flag
 
-for col in key_cols:
-    flag, lower, upper = iqr(listed, col)
+# Apply IQR function to listing key columns and build a combined flag
+listings_clean["any_iqr_outlier_flag"] = False
+for col in listing_key_cols:
+    flag, lower, upper = iqr_outlier_flag(listings_clean, col)
     print(f"Outliers detected in column '{col}': {flag.sum():,}")
     print(f"Lower bound: {lower}, Upper bound: {upper}\n")
+    listings_clean["any_iqr_outlier_flag"] |= flag
 
-# Combined outlier flag
-sold["any_iqr_outlier_flag"] = False
-for col in key_cols:
-    flag, _, _ = iqr(sold, col)
-    sold["any_iqr_outlier_flag"] |= flag
+print("Sold rows flagged as outliers:", sold_features["any_iqr_outlier_flag"].sum())
+print("Listings rows flagged as outliers:", listings_clean["any_iqr_outlier_flag"].sum())
 
-listed["any_iqr_outlier_flag"] = False
-for col in key_cols:
-    flag, _, _ = iqr(listed, col)
-    listed["any_iqr_outlier_flag"] |= flag
+# Create clean filtered datasets
+sold_filtered = sold_features[~sold_features["any_iqr_outlier_flag"]].copy()
+listings_filtered = listings_clean[~listings_clean["any_iqr_outlier_flag"]].copy()
 
-print("Sold rows flagged as outliers:", sold["any_iqr_outlier_flag"].sum())
-print("Listed rows flagged as outliers:", listed["any_iqr_outlier_flag"].sum())
-
-#Create Clean FIltered Dataset
-sold_filtered = sold[sold['any_iqr_outlier_flag'] == False]
-listed_filtered = listed[listed['any_iqr_outlier_flag'] == False]
-
-print("Sold Original:", len(sold))
+print("Sold Original:", len(sold_features))
 print("Sold Filtered:", len(sold_filtered))
-print("Listed Original:", len(listed))
-print("Listed Filtered:", len(listed_filtered))
-#Sold Original: 348770
-#Sold Filtered: 320448
-#Listed Original: 485567
-#Listed Filtered: 458231
+print("Listings Original:", len(listings_clean))
+print("Listings Filtered:", len(listings_filtered))
 
-# Mean Comparison: Impact of outliers
+# Median comparison: impact of outliers
 median_compare_sold = pd.DataFrame({
-    "before_filtering": sold[key_cols].median(),
+    "before_filtering": sold_features[key_cols].median(),
     "after_filtering": sold_filtered[key_cols].median(),
 })
-median_compare_listed = pd.DataFrame({
-    "before_filtering": listed[key_cols].median(),
-    "after_filtering": listed_filtered[key_cols].median(),
-})
-
-print("Sold Median")
-print(median_compare_sold)
-print("Listed Median")
-print(median_compare_listed)
-
-# Making histograms for ClosePrice before and after filtering
-os.makedirs("outputs/plots", exist_ok=True)
-
-datasets = {
-    "sold": (sold, sold_filtered),
-    "listed": (listed, listed_filtered),
-}
-
-for name, (before, after) in datasets.items():
-    fig, axes = plt.subplots(1, 2, figsize=(12, 4.5))
-
-    before["ClosePrice"].hist(bins=50, ax=axes[0])
-    axes[0].set_title(f"{name.title()} Original ClosePrice Distribution")
-    axes[0].set_xlabel("ClosePrice")
-
-    after["ClosePrice"].hist(bins=50, ax=axes[1])
-    axes[1].set_title(f"{name.title()} Filtered ClosePrice Distribution")
-    axes[1].set_xlabel("ClosePrice")
-
-    fig.tight_layout()
-    fig.savefig(f"outputs/plots/{name}_closeprice_before_after.png", dpi=150)
-    plt.show()
-    print(f"Saved outputs/plots/{name}_closeprice_before_after.png")
-
-# Comparing the spread difference 
-print(pd.DataFrame({
-    "mean_before": sold[key_cols].mean(),
-    "mean_after": sold_filtered[key_cols].mean(),
-    "std_before": sold[key_cols].std(),
-    "std_after": sold_filtered[key_cols].std(),
-}))
-
-#Saving outlier filtered dataset
-sold_filtered.to_csv("sold_filtered.csv", index=False)
-listed_filtered.to_csv("listed_filtered.csv", index=False)
+median_compare_listings = pd.DataFrame({
+    "before_filtering": listings_clean[listing_key_col
