@@ -748,7 +748,7 @@ valid_sold = sold[sold['PriceRatio'].between(0.5, 2.0)]
 plt.figure(figsize=(8, 3))
 plt.boxplot(valid_sold['PriceRatio'].dropna(), vert=False, showfliers=False)
 plt.axvline(1.0, color='red', linestyle='--', label='Sold at list price')
-plt.title("Sale-to-List Ratio (Ratios 0.5-2.0, Outlier Points Hidden)")
+plt.title("Sale-to-List Ratio (Ratios, Outlier Points Hidden)")
 plt.yticks([])
 plt.xlabel("Sale-to-List Ratio")
 plt.legend()
