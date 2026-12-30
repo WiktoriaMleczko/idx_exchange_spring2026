@@ -2,7 +2,7 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 
-## Week 2 & 3: EDA Analysis
+## Week 2 & 3: EDA Analysis 
 
 # Load the Residential datasets saved in Week 1
 sold_res = pd.read_csv("sold_residential.csv", low_memory=False)
