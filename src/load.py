@@ -3,9 +3,12 @@ from pathlib import Path
 
 ## Week 1: Monthly Dataset Aggregation
 
+# Create the data folder for saved outputs
+Path("data").mkdir(exist_ok=True)
+
 # Define Folder Paths for  sold and listed CSV files
 sold_path = Path("/Users/wiktoriamleczko/idx_exchange_spring2026/sold_all")
-listed_path = Path("/Users/wiktoriamleczko/idx_exchange_spring2026/listed_all")
+listings_path = Path("/Users/wiktoriamleczko/idx_exchange_spring2026/listed_all")
 
 # Combines monthly listing and sold datasets (Jan 2024 → Mar 2026)
 sold_files = sorted(sold_path.glob("*.csv"))
@@ -15,46 +18,46 @@ sold_all = pd.concat(
 )
 print("Total sold rows after concat:", len(sold_all))
 
-listed_files = sorted(listed_path.glob("*.csv"))
-listed_all = pd.concat(
-    [pd.read_csv(f, low_memory=False) for f in listed_files],
+listings_files = sorted(listings_path.glob("*.csv"))
+listings_all = pd.concat(
+    [pd.read_csv(f, low_memory=False) for f in listings_files],
     ignore_index=True,
 )
-print("Total listed rows after concat:", len(listed_all))
+print("Total listing rows after concat:", len(listings_all))
 
 # Basic shape and column info
 print("SOLD SHAPE:", sold_all.shape)
-print("LISTED SHAPE:", listed_all.shape)
+print("LISTINGS SHAPE:", listings_all.shape)
 #SOLD SHAPE: (568183, 84)
 #LISTED SHAPE: (814004, 84)
 
 print("\nSOLD INFO:")
-print(sold_all.info())
+sold_all.info()
 
-print("\nLISTED INFO:")
-print(listed_all.info())
+print("\nLISTINGS INFO:")
+listings_all.info()
 
 # Check property types
 print("\nSold property types:")
 print(sold_all["PropertyType"].value_counts(dropna=False))
 
-print("\nListed property types:")
-print(listed_all["PropertyType"].value_counts(dropna=False))
+print("\nListing property types:")
+print(listings_all["PropertyType"].value_counts(dropna=False))
 
 # Filter to Residential properties ONLY
-sold_res = sold_all[sold_all["PropertyType"] == "Residential"].copy()
-listed_res = listed_all[listed_all["PropertyType"] == "Residential"].copy()
+sold_raw = sold_all[sold_all["PropertyType"] == "Residential"].copy()
+listings_raw = listings_all[listings_all["PropertyType"] == "Residential"].copy()
 
 print("Sold before:", len(sold_all))
-print("Sold after Residential filter:", len(sold_res))
+print("Sold after Residential filter:", len(sold_raw))
 #Sold before: 568183
 #Sold after Residential filter: 381849
 
-print("Listed before:", len(listed_all))
-print("Listed after Residential filter:", len(listed_res))
+print("Listings before:", len(listings_all))
+print("Listings after Residential filter:", len(listings_raw))
 #Listed before: 814004
 #Listed after Residential filter: 514651
 
 # Save filtered datasets into CSVs
-sold_res.to_csv("sold_residential.csv", index=False)
-listed_res.to_csv("listed_residential.csv", index=False)
+sold_raw.to_csv("data/sold_raw.csv", index=False)
+listings_raw.to_csv("data/listings_raw.csv", index=False)
