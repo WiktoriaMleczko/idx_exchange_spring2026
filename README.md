@@ -30,7 +30,7 @@ You can explore:
 *After outlier removal; the other metrics are before it.
 
 ### Sales and mortgage rates
-<img src="src/outputs/plots/volume_vs_rate.png" alt="Monthly sales and 30-year mortgage rate" width="600">
+<img src="src/outputs/plots/volume_vs_rate.png" alt="Monthly sales and 30-year mortgage rate" width="100%">
 
 The busiest month, May 2024 (about 14,700 sales), also had the highest mortgage rate at about 7.1%. January 2026 had a much lower rate, about 6.1%, but the fewest sales at about 7,200. Lower rates did not automatically mean more sales, and the time of year seems to matter a lot. Sales counts exclude outliers.
 
@@ -38,7 +38,7 @@ The busiest month, May 2024 (about 14,700 sales), also had the highest mortgage 
 Home prices are right-skewed, so I compare counties using medians. San Mateo and Santa Clara had the highest prices, and homes there typically sold in 10 to 12 days, compared with 20 to 24 in Riverside and San Bernardino.
 
 ### Heat Index test
-<img src="src/outputs/plots/market_heat_map.png" alt="County market heat index" width="700">
+<img src="src/outputs/plots/market_heat_map.png" alt="County market heat index" width="100%">
 
 I built the Heat Index from median days on market and the share of homes sold above list price. To test whether a "hot" market means prices go up next month, I used Spearman correlation, since it compares rankings and extreme price swings don't throw it off as much. The index did not really predict next month's relative price change (rho = +0.04, p = 0.24), so it describes what the market is doing now, not where prices are going.
 
