@@ -1,7 +1,16 @@
 # California Housing Market Analysis
+### Overview
+This project looks at California's residential real estate market using MLS sold and listing data from January 2024 to April 2026. A Python pipeline cleans the data, adds mortgage rates and tests a market Heat Index.
+
+You can explore:
+- How monthly sales moved alongside mortgage rates
+- How prices and selling speed differ by county
+- Which markets ran hottest, and whether that predicted price changes
+- Interactive [dashboards](#dashboards) to filter by city, county, postal code or property subtype
 
 ## Table of Contents
 - [Findings](#findings)
+- [Dashboards](#dashboards)
 - [How it's built](#how-its-built)
 - [Data](#data)
 - [Installation](#installation)
@@ -9,7 +18,40 @@
 - [Outputs](#outputs)
 
 ## Findings
-<!-- Add findings and charts here -->
+### Key metrics
+| Metric | Value |
+| --- | --- |
+| Cleaned sales | 348,769 |
+| Median close price | $785,000 |
+| Median price per sq ft | $527 |
+| Median days on market | 16 |
+| Typical sale-to-list ratio* | 1.00 |
+
+*After outlier removal; the other metrics are before it.
+
+### Sales and mortgage rates
+<img src="src/outputs/plots/volume_vs_rate.png" alt="Monthly sales and 30-year mortgage rate" width="600">
+
+The busiest month, May 2024 (about 14,700 sales), also had the highest mortgage rate at about 7.1%. January 2026 had a much lower rate, about 6.1%, but the fewest sales at about 7,200. Lower rates did not automatically mean more sales, and the time of year seems to matter a lot. Sales counts exclude outliers.
+
+### County comparison
+Home prices are right-skewed, so I compare counties using medians. San Mateo and Santa Clara had the highest prices, and homes there typically sold in 10 to 12 days, compared with 20 to 24 in Riverside and San Bernardino.
+
+### Heat Index test
+<img src="src/outputs/plots/market_heat_map.png" alt="County market heat index" width="700">
+
+I built the Heat Index from median days on market and the share of homes sold above list price. To test whether a "hot" market means prices go up next month, I used Spearman correlation, since it compares rankings and extreme price swings don't throw it off as much. The index did not really predict next month's relative price change (rho = +0.04, p = 0.24), so it describes what the market is doing now, not where prices are going.
+
+### Recommendations
+- **Buyers:** in faster counties like Santa Clara, be ready to act quickly. In slower ones like Riverside, there may be more room to negotiate.
+- **Sellers:** spring and summer had more sales, though I didn't test whether listing then gets a higher price.
+- **Analysts:** use the Heat Index to compare current markets, not to forecast prices.
+
+## Dashboards
+Further explore the data in Tableau, with filters for city, county, postal code and property subtype.
+
+- [Market Analysis](https://public.tableau.com/app/profile/wiktoria.mleczko/viz/IDXExchangeMarketAnalysis_17814914290340/MedianClosePricebyCounty): prices, days on market, listings and sales
+- [Competitive Analysis](https://public.tableau.com/app/profile/wiktoria.mleczko/viz/IDXExchangeCompetitiveAnalysis_17814970291810/AgentPerformancebyCity): agents, listing offices and city performance
 
 ## How it's built
 The pipeline is written in Python with `pandas`, `NumPy`, `Matplotlib`, `seaborn` and `SciPy`.
