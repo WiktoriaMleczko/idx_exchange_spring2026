@@ -51,9 +51,9 @@ Home prices are right-skewed, so I compare counties using medians. San Mateo and
 I built the Heat Index from median days on market and the share of homes sold above list price. To test whether a "hot" market means prices go up next month, I used Spearman correlation, since it compares rankings and extreme price swings don't throw it off as much. The index did not really predict next month's relative price change (rho = +0.04, p = 0.24), so it describes what the market is doing now, not where prices are going.
 
 ### Recommendations
-- **Buyers:** in faster counties like Santa Clara, be ready to act quickly. In slower ones like Riverside, there may be more room to negotiate.
-- **Sellers:** spring and summer had more sales, though I didn't test whether listing then gets a higher price.
-- **Analysts:** use the Heat Index to compare current markets, not to forecast prices.
+- Buyers should look at how quickly homes sell in their county before making an offer. In faster markets like Santa Clara (median 10 days on market), it helps to be pre-approved and ready to offer above list price. In slower ones like Riverside (24 days), there may be more room to negotiate.
+- Sellers should look at recent sales in their county when setting a price and timeline, since the typical home sold at list price but selling speed varied by county.
+- Analysts and Brokerages should explore seasonal demand when planning staffing and marketing, since sales dropped each January and rose in spring and summer and for forecast prices. I would recommend testing the Heat Index over a longer period and further ahead, such as three or six months, and consider adding factors like inventory, since it showed no significant relationship with next month's relative price change (p = 0.24). For now, it is best used to compare current conditions.
 
 ## Dashboards
 Further explore the data in Tableau, with filters for city, county, postal code and property subtype.
