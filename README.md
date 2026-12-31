@@ -35,6 +35,8 @@ You can explore:
 The busiest month, May 2024 (about 14,700 sales), also had the highest mortgage rate at about 7.1%. January 2026 had a much lower rate, about 6.1%, but the fewest sales at about 7,200. Lower rates did not automatically mean more sales, and the time of year seems to matter a lot. Sales counts exclude outliers.
 
 ### County comparison
+<img src="src/outputs/plots/median_price_by_county.png" alt="Median price by county" width="100%">
+
 Home prices are right-skewed, so I compare counties using medians. San Mateo and Santa Clara had the highest prices, and homes there typically sold in 10 to 12 days, compared with 20 to 24 in Riverside and San Bernardino.
 
 ### Heat Index test
