@@ -55,7 +55,7 @@ I built the Heat Index from median days on market and the share of homes sold ab
 - **Sellers** should look at recent sales in their county when setting a price and timeline, since the typical home sold at list price but selling speed varied by county.
 - **Brokerages** should explore seasonal demand when planning staffing and marketing, since sales dropped each January and rose in spring and summer.
 - **Analysts** should test the Heat Index over a longer period and further ahead, such as three or six months, and consider adding factors like inventory, since it showed no significant relationship with next month's relative price change (p = 0.24). For now, it is best used to compare current conditions.
-- 
+  
 ## Dashboards
 Further explore the data in Tableau, with filters for city, county, postal code and property subtype.
 
